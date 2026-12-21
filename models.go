@@ -12,3 +12,11 @@ type TitlesData struct {
 type TitlesResponse struct {
 	Data TitlesData `json:"data"`
 }
+
+type GraphQLError struct {
+	Message string `json:"message"`
+}
+
+type GraphQLErrorResponse struct {
+	Errors []GraphQLError `json:"errors"`
+}
