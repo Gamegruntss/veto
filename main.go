@@ -59,6 +59,8 @@ func main() {
 
 	fmt.Printf("NRG: %d series found in 2026:\n", response.Data.AllSeries.Count)
 
+	mapStats := make(map[string]MapStats)
+
 	for _, match := range response.Data.AllSeries.MatchHistory {
 		matchQuery := fmt.Sprintf(`query MatchResults {
 			seriesState(id: %q) {
@@ -67,6 +69,7 @@ func main() {
 				teams {
 						id
 						name
+						score
 					}
 				games {
 					finished
@@ -101,6 +104,19 @@ func main() {
 			log.Printf("Failed to retrieve series state %s: %v", match.Node.ID, err)
 			continue
 		}
+
+		expectedMaps := 0
+
+		for _, team := range seriesState.Data.SeriesState.Teams {
+			expectedMaps += team.Score
+		}
+
+		actualMaps := len(seriesState.Data.SeriesState.Games)
+
+		if !seriesState.Data.SeriesState.Valid || expectedMaps != actualMaps {
+			log.Printf("Potentially unreliable series: %s", match.Node.ID)
+		}
+
 		opponent := "Unknown"
 
 		for _, team := range seriesState.Data.SeriesState.Teams {
@@ -121,6 +137,7 @@ func main() {
 		otherScore := 0
 
 		for _, game := range seriesState.Data.SeriesState.Games {
+			stats := mapStats[game.Map.Name]
 			for _, team := range game.Teams {
 				if team.ID == "97" {
 					nrgWin = team.Won
@@ -133,10 +150,28 @@ func main() {
 			nrgStatus := "lost"
 			if nrgWin {
 				nrgStatus = "won"
+				stats.Wins++
+			} else {
+				stats.Losses++
 			}
+			mapStats[game.Map.Name] = stats
+
 			fmt.Printf("%s: NRG %s %d-%d\n", game.Map.Name, nrgStatus, nrgScore, otherScore)
 		}
 
-		fmt.Println("\n")
+		fmt.Println()
+		fmt.Println()
 	}
+
+	fmt.Println("NRG - 2026 Map Statistics")
+	fmt.Println("")
+	fmt.Printf("%-12s %8s %8s %8s %10s\n",
+		"Map", "Played", "Wins", "Losses", "Win Rate")
+
+	summaries := buildMapSummaries(mapStats)
+	for _, valMap := range summaries {
+		fmt.Printf("%-12s %8d %8d %8d %9.2f%%\n",
+			valMap.Name, valMap.Played, valMap.Wins, valMap.Losses, valMap.WinRate)
+	}
+
 }
