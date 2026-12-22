@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"log"
 	"os"
@@ -18,160 +17,51 @@ func main() {
 
 	fmt.Println("GRID API key loaded successfully.")
 
-	query := `query NRGSeries {
-		allSeries(
-			first: 50
-			filter: {
-				titleId: "6"
-				teamId: "97"
-				startTimeScheduled: {
-					gte: "2026-01-01T00:00:00Z"
-					lte: "2026-12-20T23:59:59Z"
-				}
-			}
-		) {
-			totalCount
-			edges {
-				node {
-					id
-				}
-			}
-		}
-	}`
-
-	data, err := queryGRID(
-		"https://api-op.grid.gg/central-data/graphql",
-		grid_key,
-		query,
-	)
+	response, err := fetchTeamSeries(grid_key, "97")
 
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	var response SeriesResponse
+	allSeries := response.Data.AllSeries
 
-	err = json.Unmarshal(data, &response)
-
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	fmt.Printf("NRG: %d series found in 2026:\n", response.Data.AllSeries.Count)
+	fmt.Printf("NRG: %d series found in 2026:\n", allSeries.Count)
 
 	mapStats := make(map[string]MapStats)
+	vetoStats := make(map[string]VetoStats)
+	seriesWithVetoData := 0
 
-	for _, match := range response.Data.AllSeries.MatchHistory {
-		matchQuery := fmt.Sprintf(`query MatchResults {
-			seriesState(id: %q) {
-				valid
-				finished
-				teams {
-						id
-						name
-						score
-					}
-				games {
-					finished
-					map {
-						name
-					}
-					teams {
-						id
-						won
-						score
-					}
-				}
-			}
-		}`, match.Node.ID)
+	for _, match := range allSeries.MatchHistory {
 
-		data, err := queryGRID(
-			"https://api-op.grid.gg/live-data-feed/series-state/graphql",
-			grid_key,
-			matchQuery,
-		)
+		seriesState, err := fetchSeriesState(grid_key, match.Node.ID)
 
 		if err != nil {
-			log.Printf("Failed to retrieve series %s: %v", match.Node.ID, err)
-			continue
+			log.Fatal(err)
 		}
 
-		var seriesState SeriesStateResponse
-
-		err = json.Unmarshal(data, &seriesState)
-
-		if err != nil {
-			log.Printf("Failed to retrieve series state %s: %v", match.Node.ID, err)
-			continue
+		state := seriesState.Data.SeriesState
+		if len(state.Draft) > 0 {
+			seriesWithVetoData++
 		}
 
-		expectedMaps := 0
-
-		for _, team := range seriesState.Data.SeriesState.Teams {
-			expectedMaps += team.Score
-		}
-
-		actualMaps := len(seriesState.Data.SeriesState.Games)
-
-		if !seriesState.Data.SeriesState.Valid || expectedMaps != actualMaps {
+		if !isSeriesReliable(state) {
 			log.Printf("Potentially unreliable series: %s", match.Node.ID)
 		}
 
-		opponent := "Unknown"
+		//displaySeriesDetails(state, match.Node.ID, "97", "NRG")
 
-		for _, team := range seriesState.Data.SeriesState.Teams {
-			if team.ID != "97" {
-				opponent = team.Name
-				break
-			}
-		}
+		processSeriesGames(state.Games, "97", mapStats)
 
-		fmt.Printf("NRG vs %s\n", opponent)
-
-		fmt.Printf("Series ID: %s\n", match.Node.ID)
-		fmt.Printf("Valid: %t\n", seriesState.Data.SeriesState.Valid)
-		fmt.Printf("Finished: %t\n\n", seriesState.Data.SeriesState.Finished)
-
-		var nrgWin bool
-		nrgScore := 0
-		otherScore := 0
-
-		for _, game := range seriesState.Data.SeriesState.Games {
-			stats := mapStats[game.Map.Name]
-			for _, team := range game.Teams {
-				if team.ID == "97" {
-					nrgWin = team.Won
-					nrgScore = team.Score
-				} else {
-					otherScore = team.Score
-				}
-			}
-
-			nrgStatus := "lost"
-			if nrgWin {
-				nrgStatus = "won"
-				stats.Wins++
-			} else {
-				stats.Losses++
-			}
-			mapStats[game.Map.Name] = stats
-
-			fmt.Printf("%s: NRG %s %d-%d\n", game.Map.Name, nrgStatus, nrgScore, otherScore)
-		}
+		processDraftActions(state.Draft, "97", vetoStats)
 
 		fmt.Println()
 		fmt.Println()
 	}
 
-	fmt.Println("NRG - 2026 Map Statistics")
-	fmt.Println("")
-	fmt.Printf("%-12s %8s %8s %8s %10s\n",
-		"Map", "Played", "Wins", "Losses", "Win Rate")
+	fmt.Printf("Veto data available %d/%d series records:%v\\n", seriesWithVetoData, allSeries.Count, vetoStats)
 
-	summaries := buildMapSummaries(mapStats)
-	for _, valMap := range summaries {
-		fmt.Printf("%-12s %8d %8d %8d %9.2f%%\n",
-			valMap.Name, valMap.Played, valMap.Wins, valMap.Losses, valMap.WinRate)
-	}
+	displayMapSummaries(buildMapSummaries(mapStats), "NRG")
+
+	displayVetoSummaries(buildVetoSummaries(vetoStats), "NRG")
 
 }
