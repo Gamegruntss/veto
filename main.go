@@ -23,11 +23,15 @@ func main() {
 		log.Fatal(err)
 	}
 
-	fmt.Printf("NRG: %d series found in 2026:\n", response.Data.AllSeries.Count)
+	allSeries := response.Data.AllSeries
+
+	fmt.Printf("NRG: %d series found in 2026:\n", allSeries.Count)
 
 	mapStats := make(map[string]MapStats)
+	vetoStats := make(map[string]VetoStats)
+	seriesWithVetoData := 0
 
-	for _, match := range response.Data.AllSeries.MatchHistory {
+	for _, match := range allSeries.MatchHistory {
 
 		seriesState, err := fetchSeriesState(grid_key, match.Node.ID)
 
@@ -35,18 +39,29 @@ func main() {
 			log.Fatal(err)
 		}
 
-		if !isSeriesReliable(seriesState.Data.SeriesState) {
+		state := seriesState.Data.SeriesState
+		if len(state.Draft) > 0 {
+			seriesWithVetoData++
+		}
+
+		if !isSeriesReliable(state) {
 			log.Printf("Potentially unreliable series: %s", match.Node.ID)
 		}
 
-		displaySeriesDetails(seriesState.Data.SeriesState, match.Node.ID, "97", "NRG")
+		//displaySeriesDetails(state, match.Node.ID, "97", "NRG")
 
-		processSeriesGames(seriesState.Data.SeriesState.Games, "97", mapStats)
+		processSeriesGames(state.Games, "97", mapStats)
+
+		processDraftActions(state.Draft, "97", vetoStats)
 
 		fmt.Println()
 		fmt.Println()
 	}
 
+	fmt.Printf("Veto data available %d/%d series records:%v\\n", seriesWithVetoData, allSeries.Count, vetoStats)
+
 	displayMapSummaries(buildMapSummaries(mapStats), "NRG")
+
+	displayVetoSummaries(buildVetoSummaries(vetoStats), "NRG")
 
 }

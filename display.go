@@ -33,6 +33,18 @@ func displaySeriesDetails(state SeriesState, seriesID string, teamID string, tea
 	fmt.Printf("Finished: %t\n\n", state.Finished)
 
 	for _, draft := range state.Draft {
-		fmt.Printf("Team %s: %s %s\n", draft.Teams.ID, draft.Type, draft.Maps.Name)
+		fmt.Printf("%s = Team %s: %s %s\n", draft.SequenceNumber, draft.Teams.ID, draft.Type, draft.Maps.Name)
+	}
+}
+
+func displayVetoSummaries(summaries []VetoSummary, teamName string) {
+	fmt.Printf("%s - 2026 Veto Statistics\n", teamName)
+	fmt.Println("")
+	fmt.Printf("%-12s %8s %8s %8s\n",
+		"Map", "Picked", "Ban", "First Ban")
+
+	for _, valMap := range summaries {
+		fmt.Printf("%-12s %8d %8d %8d\n",
+			valMap.Name, valMap.Picks, valMap.Bans, valMap.FirstBans)
 	}
 }
