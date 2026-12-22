@@ -60,10 +60,11 @@ type Game struct {
 }
 
 type SeriesState struct {
-	Valid    bool       `json:"valid"`
-	Finished bool       `json:"finished"`
-	Games    []Game     `json:"games"`
-	Teams    []GameTeam `json:"teams"`
+	Valid    bool           `json:"valid"`
+	Finished bool           `json:"finished"`
+	Games    []Game         `json:"games"`
+	Teams    []GameTeam     `json:"teams"`
+	Draft    []DraftActions `json:"draftActions"`
 }
 
 type SeriesStateData struct {
@@ -72,4 +73,21 @@ type SeriesStateData struct {
 
 type SeriesStateResponse struct {
 	Data SeriesStateData `json:"data"`
+}
+
+type DraftActions struct {
+	Type           string    `json:"type"`
+	SequenceNumber string    `json:"sequenceNumber"`
+	Maps           Draftable `json:"draftable"`
+	Teams          Drafter   `json:"drafter"`
+}
+
+type Draftable struct {
+	Name string `json:"name"`
+	Type string `json:"type"`
+}
+
+type Drafter struct {
+	ID   string `json:"id"`
+	Type string `json:"type"`
 }
