@@ -1,9 +1,11 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"os"
+	"time"
 
 	"github.com/joho/godotenv"
 )
@@ -19,6 +21,19 @@ func main() {
 	}
 
 	fmt.Println("GRID API key loaded successfully.")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+
+	db, err := connectDatabase(ctx, os.Getenv("POSTGRES_PASSWORD"))
+	cancel()
+
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	defer db.Close()
+
+	fmt.Println("PostgreSQL connected successfully.")
 
 	response, err := fetchTeamSeries(grid_key, "97")
 
@@ -40,14 +55,14 @@ func main() {
 
 		seriesState, err := fetchSeriesState(grid_key, match.Node.ID)
 
-		if err != nil {
-			log.Fatal(err)
-		}
+		testErr(err)
 
 		state := seriesState.Data.SeriesState
 		if len(state.Draft) > 0 {
 			seriesWithVetoData++
 		}
+		err = saveSeriesData(context.Background(), db, match.Node.ID, state)
+		testErr(err)
 
 		if !isSeriesReliable(state) {
 			log.Printf("Potentially unreliable series: %s", match.Node.ID)
@@ -83,4 +98,10 @@ func main() {
 			covered, total, coverage)
 	}
 
+}
+
+func testErr(err error) {
+	if err != nil {
+		log.Fatal(err)
+	}
 }

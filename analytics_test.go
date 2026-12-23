@@ -33,17 +33,17 @@ func TestProcessDraftActions(t *testing.T) {
 	actions := []DraftActions{
 		{
 			Type:  "ban",
-			Maps:  Draftable{Name: "split", Type: "map"},
+			Maps:  Draftable{Name: "Split", Type: "map"},
 			Teams: Drafter{ID: "97"},
 		},
 		{
 			Type:  "ban",
-			Maps:  Draftable{Name: "lotus", Type: "map"},
+			Maps:  Draftable{Name: "Lotus", Type: "map"},
 			Teams: Drafter{ID: "337"},
 		},
 		{
 			Type:  "pick",
-			Maps:  Draftable{Name: "haven", Type: "map"},
+			Maps:  Draftable{Name: "Haven", Type: "map"},
 			Teams: Drafter{ID: "97"},
 		},
 		{
@@ -53,7 +53,7 @@ func TestProcessDraftActions(t *testing.T) {
 		},
 		{
 			Type:  "ban",
-			Maps:  Draftable{Name: "bind", Type: "map"},
+			Maps:  Draftable{Name: "Bind", Type: "map"},
 			Teams: Drafter{ID: "97"},
 		},
 	}
@@ -61,9 +61,9 @@ func TestProcessDraftActions(t *testing.T) {
 	vetoStats := make(map[string]VetoStats)
 	processDraftActions(actions, "97", vetoStats)
 	expected := map[string]VetoStats{
-		"split": {Picks: 0, Bans: 1, FirstBans: 1},
-		"haven": {Picks: 1, Bans: 0, FirstBans: 0},
-		"bind":  {Picks: 0, Bans: 1, FirstBans: 0},
+		"Split": {Picks: 0, Bans: 1, FirstBans: 1},
+		"Haven": {Picks: 1, Bans: 0, FirstBans: 0},
+		"Bind":  {Picks: 0, Bans: 1, FirstBans: 0},
 	}
 
 	for name, want := range expected {
@@ -80,10 +80,10 @@ func TestProcessDraftActions(t *testing.T) {
 
 func TestNormalizeMapName(t *testing.T) {
 	expected := map[string]string{
-		"heaven":     "haven",
-		"plummet":    "summit",
-		"  BREEZE  ": "breeze",
-		"lotus":      "lotus",
+		"heaven":     "Haven",
+		"plummet":    "Summit",
+		"  BREEZE  ": "Breeze",
+		"lotus":      "Lotus",
 	}
 
 	for input, want := range expected {

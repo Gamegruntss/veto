@@ -55,9 +55,11 @@ type MapInfo struct {
 }
 
 type Game struct {
-	Finished bool       `json:"finished"`
-	Map      MapInfo    `json:"map"`
-	Teams    []GameTeam `json:"teams"`
+	ID             string     `json:"id"`
+	SequenceNumber int        `json:"sequenceNumber"`
+	Finished       bool       `json:"finished"`
+	Map            MapInfo    `json:"map"`
+	Teams          []GameTeam `json:"teams"`
 }
 
 type SeriesState struct {
@@ -77,6 +79,7 @@ type SeriesStateResponse struct {
 }
 
 type DraftActions struct {
+	ID             string    `json:"id"`
 	Type           string    `json:"type"`
 	SequenceNumber string    `json:"sequenceNumber"`
 	Maps           Draftable `json:"draftable"`
@@ -94,6 +97,7 @@ type Drafter struct {
 }
 
 type Player struct {
+	ID       string    `json:"id"`
 	Username string    `json:"name"`
 	Agent    Character `json:"character"`
 }

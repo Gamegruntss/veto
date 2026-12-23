@@ -145,13 +145,13 @@ func normalizeMapName(name string) string {
 	name = strings.ToLower(strings.TrimSpace(name))
 
 	if name == "heaven" {
-		return "haven"
+		return "Haven"
 	}
 	if name == "plummet" {
-		return "summit"
+		return "Summit"
 	}
 
-	return name
+	return strings.ToUpper(name[:1]) + name[1:]
 }
 
 func buildCompStats(game Game, mapName string, teamID string, win bool, compStats map[string]map[Composition]MapStats) {
