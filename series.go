@@ -8,7 +8,7 @@ import (
 
 // fetchTeamSeries retrieves the historical series for a given team.
 func fetchTeamSeries(apiKey string, teamID string) (SeriesResponse, error) {
-	query := fmt.Sprintf(`query NRGSeries {
+	query := fmt.Sprintf(`query TeamsSeries {
 		allSeries(
 			first: 50
 			filter: {
@@ -70,7 +70,15 @@ func fetchSeriesState(apiKey string, seriesID string) (SeriesStateResponse, erro
 						id
 						won
 						score
+						players {
+							name
+							character {
+								id
+								name
+							}
+						}	
 					}
+					
 				}
 				draftActions{
 					type

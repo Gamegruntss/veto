@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -30,6 +31,16 @@ type VetoSummary struct {
 	VetoStats
 }
 
+type Composition [5]string
+
+type CompositionSummary struct {
+	MapName string
+	Agents  Composition
+	MapStats
+	Played  int
+	WinRate float64
+}
+
 // buildMapSummaries calculates and sorts aggregated map statistics.
 func buildMapSummaries(mapStats map[string]MapStats) []MapSummary {
 	var summaries []MapSummary
@@ -49,7 +60,7 @@ func buildMapSummaries(mapStats map[string]MapStats) []MapSummary {
 }
 
 // processSeriesGames aggregates map wins and losses for a given team.
-func processSeriesGames(games []Game, teamID string, mapStats map[string]MapStats) {
+func processSeriesGames(games []Game, teamID string, mapStats map[string]MapStats, compStats map[string]map[Composition]MapStats) {
 	var nrgWin bool
 	nrgScore := 0
 	otherScore := 0
@@ -76,6 +87,7 @@ func processSeriesGames(games []Game, teamID string, mapStats map[string]MapStat
 		mapStats[mapName] = stats
 
 		fmt.Printf("%s: NRG %s %d-%d\n", mapName, nrgStatus, nrgScore, otherScore)
+		buildCompStats(game, mapName, "97", nrgWin, compStats)
 	}
 }
 
@@ -137,4 +149,89 @@ func normalizeMapName(name string) string {
 	}
 
 	return name
+}
+
+func buildCompStats(game Game, mapName string, teamID string, win bool, compStats map[string]map[Composition]MapStats) {
+	for _, team := range game.Teams {
+		if team.ID == teamID {
+			comp, valid := buildAgentComposition(team.Players)
+			if !valid {
+				continue
+			}
+			if compStats[mapName] == nil {
+				compStats[mapName] = make(map[Composition]MapStats)
+			}
+			compstat := compStats[mapName][comp]
+			if win {
+				compstat.Wins++
+			} else {
+				compstat.Losses++
+			}
+			compStats[mapName][comp] = compstat
+		}
+	}
+}
+
+func buildAgentComposition(rawComp []Player) (Composition, bool) {
+	var comp Composition
+	valid := true
+	for idx, player := range rawComp {
+		if strings.TrimSpace(player.Username) == "" || strings.TrimSpace(player.Agent.Name) == "" || slices.Contains(comp[:], player.Agent.Name) {
+			valid = false
+			continue
+		}
+		comp[idx] = strings.ToUpper(player.Agent.Name[:1]) + player.Agent.Name[1:]
+	}
+	sort.Strings(comp[:])
+
+	if comp[0] == "" {
+		valid = false
+	}
+
+	return comp, valid
+}
+
+func buildCompositionSummaries(compStats map[string]map[Composition]MapStats) []CompositionSummary {
+	var summaries []CompositionSummary
+
+	for mapName, composition := range compStats {
+		for comp, mapStat := range composition {
+			played := mapStat.Wins + mapStat.Losses
+			if played == 0 {
+				continue
+			}
+			winRate := float64(mapStat.Wins) / float64(played) * 100
+			summaries = append(summaries, CompositionSummary{
+				mapName,
+				comp,
+				mapStat,
+				played,
+				winRate,
+			})
+		}
+
+	}
+
+	sort.Slice(summaries, func(i, j int) bool {
+		if summaries[i].MapName != summaries[j].MapName {
+			return summaries[i].MapName < summaries[j].MapName
+		}
+
+		return summaries[i].Played > summaries[j].Played
+	})
+
+	return summaries
+}
+
+func calculateCompCoverage(mapStats map[string]MapStats, summaries []CompositionSummary) (int, int) {
+	totalMapStat := 0
+	totalCompStat := 0
+	for _, mapStat := range mapStats {
+		totalMapStat += mapStat.Wins + mapStat.Losses
+	}
+
+	for _, summary := range summaries {
+		totalCompStat += summary.Played
+	}
+	return totalCompStat, totalMapStat
 }

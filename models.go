@@ -43,10 +43,11 @@ type SeriesResponse struct {
 }
 
 type GameTeam struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Won   bool   `json:"won"`
-	Score int    `json:"score"`
+	ID      string   `json:"id"`
+	Name    string   `json:"name"`
+	Won     bool     `json:"won"`
+	Score   int      `json:"score"`
+	Players []Player `json:"players"`
 }
 
 type MapInfo struct {
@@ -90,4 +91,14 @@ type Draftable struct {
 type Drafter struct {
 	ID   string `json:"id"`
 	Type string `json:"type"`
+}
+
+type Player struct {
+	Username string    `json:"name"`
+	Agent    Character `json:"character"`
+}
+
+type Character struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }

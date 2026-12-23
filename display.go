@@ -1,6 +1,9 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // displayMapSummaries prints formatted map statistics.
 func displayMapSummaries(summaries []MapSummary, teamName string) {
@@ -46,5 +49,21 @@ func displayVetoSummaries(summaries []VetoSummary, teamName string) {
 	for _, valMap := range summaries {
 		fmt.Printf("%-12s %8d %8d %8d\n",
 			valMap.Name, valMap.Picks, valMap.Bans, valMap.FirstBans)
+	}
+}
+
+func displayCompSummaries(summaries []CompositionSummary, teamName string) {
+	fmt.Printf("%s - 2026 Composition Statistics\n\n", teamName)
+	fmt.Printf("%-12s %-45s %8s %8s %8s %10s\n",
+		"Map", "Composition", "Played", "Wins", "Losses", "Win Rate")
+
+	for _, summary := range summaries {
+		fmt.Printf("%-12s %-45s %8d %8d %8d %9.2f%%\n",
+			summary.MapName,
+			strings.Join(summary.Agents[:], ", "),
+			summary.Played,
+			summary.Wins,
+			summary.Losses,
+			summary.WinRate)
 	}
 }
