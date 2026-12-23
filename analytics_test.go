@@ -94,3 +94,44 @@ func TestNormalizeMapName(t *testing.T) {
 		}
 	}
 }
+
+func TestBuildAgentComposition(t *testing.T) {
+	players := []Player{
+		{Username: "brawk", Agent: Character{Name: "sova"}},
+		{Username: "Ethan", Agent: Character{Name: "omen"}},
+		{Username: "mada", Agent: Character{Name: "jett"}},
+		{Username: "skuba", Agent: Character{Name: "cypher"}},
+		{Username: "keiko", Agent: Character{Name: "breach"}},
+	}
+
+	expected := Composition{"Breach", "Cypher", "Jett", "Omen", "Sova"}
+
+	got, valid := buildAgentComposition(players)
+
+	if !valid {
+		t.Fatal("expected a valid composition")
+	}
+
+	if got != expected {
+		t.Errorf("expected %v, got %v", expected, got)
+	}
+
+	// Incomplete composition
+	if _, valid := buildAgentComposition(players[:4]); valid {
+		t.Error("expected incomplete composition to be rejected")
+	}
+
+	// Duplicate agent
+	players[4].Agent.Name = "Sova"
+
+	if _, valid := buildAgentComposition(players); valid {
+		t.Error("expected duplicate agent to be rejected")
+	}
+
+	// Empty agent
+	players[4].Agent.Name = ""
+
+	if _, valid := buildAgentComposition(players); valid {
+		t.Error("expected empty agent to be rejected")
+	}
+}

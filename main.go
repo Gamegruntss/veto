@@ -4,11 +4,14 @@ import (
 	"fmt"
 	"log"
 	"os"
+
+	"github.com/joho/godotenv"
 )
 
 func main() {
 	fmt.Println("Welcome to Veto!")
 	fmt.Println("VCT Competitive Analytics Platform")
+	godotenv.Load()
 	grid_key := os.Getenv("GRID_API_KEY")
 
 	if grid_key == "" {
@@ -29,6 +32,7 @@ func main() {
 
 	mapStats := make(map[string]MapStats)
 	vetoStats := make(map[string]VetoStats)
+	compStats := make(map[string]map[Composition]MapStats)
 	seriesWithVetoData := 0
 
 	for _, match := range allSeries.MatchHistory {
@@ -50,7 +54,7 @@ func main() {
 
 		//displaySeriesDetails(state, match.Node.ID, "97", "NRG")
 
-		processSeriesGames(state.Games, "97", mapStats)
+		processSeriesGames(state.Games, "97", mapStats, compStats)
 
 		processDraftActions(state.Draft, "97", vetoStats)
 
@@ -63,5 +67,17 @@ func main() {
 	displayMapSummaries(buildMapSummaries(mapStats), "NRG")
 
 	displayVetoSummaries(buildVetoSummaries(vetoStats), "NRG")
+
+	compSummaries := buildCompositionSummaries(compStats)
+	displayCompSummaries(compSummaries, "NRG")
+
+	covered, total := calculateCompCoverage(mapStats, compSummaries)
+
+	if total > 0 {
+		coverage := float64(covered) / float64(total) * 100
+
+		fmt.Printf("Composition data coverage: %d/%d maps (%.2f%%)\n",
+			covered, total, coverage)
+	}
 
 }
