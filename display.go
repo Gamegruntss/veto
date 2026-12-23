@@ -16,6 +16,7 @@ func displayMapSummaries(summaries []MapSummary, teamName string) {
 		fmt.Printf("%-12s %8d %8d %8d %9.2f%%\n",
 			valMap.Name, valMap.Played, valMap.Wins, valMap.Losses, valMap.WinRate)
 	}
+	fmt.Println()
 }
 
 // displaySeriesDetails prints series information and draft actions.
@@ -38,6 +39,7 @@ func displaySeriesDetails(state SeriesState, seriesID string, teamID string, tea
 	for _, draft := range state.Draft {
 		fmt.Printf("%s = Team %s: %s %s\n", draft.SequenceNumber, draft.Teams.ID, draft.Type, draft.Maps.Name)
 	}
+	fmt.Println()
 }
 
 func displayVetoSummaries(summaries []VetoSummary, teamName string) {
@@ -50,6 +52,7 @@ func displayVetoSummaries(summaries []VetoSummary, teamName string) {
 		fmt.Printf("%-12s %8d %8d %8d\n",
 			valMap.Name, valMap.Picks, valMap.Bans, valMap.FirstBans)
 	}
+	fmt.Println()
 }
 
 func displayCompSummaries(summaries []CompositionSummary, teamName string) {
@@ -66,4 +69,5 @@ func displayCompSummaries(summaries []CompositionSummary, teamName string) {
 			summary.Losses,
 			summary.WinRate)
 	}
+	fmt.Println()
 }
