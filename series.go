@@ -62,6 +62,8 @@ func fetchSeriesState(apiKey string, seriesID string) (SeriesStateResponse, erro
 						score
 					}
 				games {
+					id
+					sequenceNumber
 					finished
 					map {
 						name
@@ -71,6 +73,7 @@ func fetchSeriesState(apiKey string, seriesID string) (SeriesStateResponse, erro
 						won
 						score
 						players {
+							id	
 							name
 							character {
 								id
@@ -81,6 +84,7 @@ func fetchSeriesState(apiKey string, seriesID string) (SeriesStateResponse, erro
 					
 				}
 				draftActions{
+					id
 					type
 					sequenceNumber
 					draftable{

@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS series (
+    id TEXT PRIMARY KEY,
+    valid BOOLEAN NOT NULL,
+    finished BOOLEAN NOT NULL,
+    fetched_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
