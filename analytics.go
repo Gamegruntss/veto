@@ -60,8 +60,9 @@ func buildMapSummaries(mapStats map[string]MapStats) []MapSummary {
 }
 
 // processSeriesGames aggregates map wins and losses for a given team.
-func processSeriesGames(games []Game, teamID string, mapStats map[string]MapStats, compStats map[string]map[Composition]MapStats) {
+func processSeriesGames(games []Game, teamID string, mapStats map[string]MapStats, compStats map[string]map[Composition]MapStats, print bool) {
 	var nrgWin bool
+
 	nrgScore := 0
 	otherScore := 0
 
@@ -86,7 +87,9 @@ func processSeriesGames(games []Game, teamID string, mapStats map[string]MapStat
 		}
 		mapStats[mapName] = stats
 
-		fmt.Printf("%s: NRG %s %d-%d\n", mapName, nrgStatus, nrgScore, otherScore)
+		if print {
+			fmt.Printf("%s: NRG %s %d-%d\n", mapName, nrgStatus, nrgScore, otherScore)
+		}
 		buildCompStats(game, mapName, "97", nrgWin, compStats)
 	}
 }

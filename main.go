@@ -27,6 +27,7 @@ func main() {
 	}
 
 	allSeries := response.Data.AllSeries
+	print := false
 
 	fmt.Printf("NRG: %d series found in 2026:\n", allSeries.Count)
 
@@ -54,15 +55,17 @@ func main() {
 
 		//displaySeriesDetails(state, match.Node.ID, "97", "NRG")
 
-		processSeriesGames(state.Games, "97", mapStats, compStats)
+		processSeriesGames(state.Games, "97", mapStats, compStats, print)
 
 		processDraftActions(state.Draft, "97", vetoStats)
 
-		fmt.Println()
-		fmt.Println()
+		if print {
+			fmt.Println()
+			fmt.Println()
+		}
 	}
 
-	fmt.Printf("Veto data available %d/%d series records:%v\\n", seriesWithVetoData, allSeries.Count, vetoStats)
+	fmt.Printf("Veto data available %d/%d series.\n", seriesWithVetoData, allSeries.Count)
 
 	displayMapSummaries(buildMapSummaries(mapStats), "NRG")
 
