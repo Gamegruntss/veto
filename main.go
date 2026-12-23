@@ -4,11 +4,14 @@ import (
 	"fmt"
 	"log"
 	"os"
+
+	"github.com/joho/godotenv"
 )
 
 func main() {
 	fmt.Println("Welcome to Veto!")
 	fmt.Println("VCT Competitive Analytics Platform")
+	godotenv.Load()
 	grid_key := os.Getenv("GRID_API_KEY")
 
 	if grid_key == "" {
