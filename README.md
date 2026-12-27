@@ -1,40 +1,68 @@
 # Veto
 
-Veto is an independent VALORANT esports analytics platform designed to help viewers explore professional teams, map pools, agent compositions, and competitive tendencies using official esports data provided by GRID.
+A competitive VALORANT analytics platform built in Go, designed to provide insights into professional VCT teams, map performance, veto tendencies, and agent compositions.
 
-## Planned Features
+Veto retrieves official esports data through the GRID API, stores it in PostgreSQL, and provides structured statistical analysis.
 
-- Regional team browsing for VCT Americas, EMEA, and Pacific
-- Historical team and match statistics
-- Map win rates and play frequencies
-- Map pick and ban tendencies
-- Agent composition analysis
+## Features
+
+### Map Analytics
+- Maps played, won, and lost
+- Map win rates
+- Map performance rankings
+
+### Veto Analytics
+- Map pick frequency
+- Map ban frequency
+- First-ban tendencies
+- Veto data coverage reporting
+
+### Composition Analytics
+- Agent composition frequency by map
 - Composition-specific win rates
-- Head-to-head team comparisons
+- Composition data coverage reporting
+
+### Data Management
+- Official GRID GraphQL API integration
+- Persistent PostgreSQL storage
+- Idempotent data ingestion
+- Transactional database writes
+- Data normalization and reliability checks
+- Version-controlled SQL migrations
 
 ## Tech Stack
 
-| Technology | Purpose | Status |
-|---|---|---|
-| Go | Backend development | Implemented |
-| GraphQL | GRID API integration | Implemented |
-| GitHub Actions | Continuous integration | Implemented |
-| Go Testing | Automated testing | Implemented |
-| PostgreSQL | Data persistence | Planned |
-| React | Frontend | Planned |
-| TypeScript | Frontend development | Planned |
-| Docker | Containerization | Planned |
+| Technology | Purpose |
+|---|---|
+| Go | Backend development |
+| PostgreSQL | Data storage and statistical aggregation |
+| GraphQL | GRID API communication |
+| pgx | PostgreSQL driver |
+| Docker Compose | Local database infrastructure |
+| GitHub Actions | Continuous integration |
+| Git & GitHub | Version control and development workflow |
+
+## Architecture
+
+The application separates data ingestion from analytics retrieval.
+
+```mermaid
+flowchart TD
+    A[GRID API] --> B[Go Data Ingestion]
+    B --> C[PostgreSQL]
+    C --> D[SQL Analytics]
+    D --> E[CLI]
+```
+
+Once data has been ingested, statistics can be retrieved without making additional requests to the GRID API.
 
 ## Getting Started
 
 ### Prerequisites
 
-- Go
-- Git
+- Go (version specified in go.mod)
+- Docker Desktop
 - GRID Open Access API key
-
-API keys can be obtained through
-[Riot Games Open Access powered by GRID](https://grid.gg/riot-open-access/).
 
 ### Installation
 
@@ -45,49 +73,120 @@ git clone https://github.com/Gamegruntss/veto.git
 cd veto
 ```
 
-Configure the `GRID_API_KEY` environment variable with your API key.
-
-Run the application:
+Install dependencies:
 
 ```bash
-go run .
+go mod download
 ```
 
-### Testing
+Create a `.env` file in the project root:
 
-Run all automated tests:
+```env
+GRID_API_KEY=your_api_key
+POSTGRES_PASSWORD=your_database_password
+```
+
+Start PostgreSQL:
+
+```bash
+docker compose up -d
+```
+
+Apply the SQL migrations in numerical order from the `migrations/` directory.
+
+### Usage
+
+Ingest competitive match data:
+
+```bash
+go run . ingest
+```
+
+Retrieve statistics from PostgreSQL:
+
+```bash
+go run . stats
+```
+
+### Example Output
+
+```text
+NRG - 2026 Map Statistics
+
+Map            Played     Wins   Losses   Win Rate
+Haven              14       10        4     71.43%
+Breeze             13       10        3     76.92%
+Lotus              13       10        3     76.92%
+Pearl              13        8        5     61.54%
+```
+
+## Testing
+
+Veto includes unit and database integration tests covering:
+
+- HTTP and GraphQL error handling
+- Map name normalization
+- Agent composition validation
+- Statistical aggregation
+- Database transaction rollbacks
+- SQL analytics queries
+
+Run unit tests:
 
 ```bash
 go test -v ./...
 ```
 
-Tests use local mock HTTP servers and do not require a GRID API key.
+Run tests with database integration enabled (PowerShell):
 
-## Project Structure
-
-```text
-veto/
-├── .github/workflows/
-│   └── ci.yml     # Continuous integration workflow
-├── main.go        # Application entry point
-├── grid.go        # GRID API client
-├── grid_test.go   # API client tests
-├── models.go     # Data structures
-├── go.mod         # Go module configuration
-└── README.md
+```powershell
+$env:VETO_DB_TEST = "1"
+go test -v ./...
 ```
 
-## Development Status
+Database integration tests use transactions and rollbacks to
+prevent test data from persisting.
 
-Veto is currently in early development. The initial GRID API client,
-JSON deserialization, error handling, automated testing, and continuous
-integration infrastructure have been implemented.
+## Continuous Integration
 
-Development is currently focused on historical VCT match retrieval
-and team analytics.
+GitHub Actions automatically:
 
-## Disclaimer
+- Builds the application
+- Provisions a PostgreSQL container
+- Applies database migrations
+- Runs unit and database integration tests
 
-Veto is an independent personal project and is not affiliated with
-or endorsed by Riot Games or GRID. Esports data is provided through
-Riot Games Open Access powered by GRID.
+The workflow runs on pushes and pull requests.
+
+## Roadmap
+
+- [x] GRID API integration
+- [x] Map performance analytics
+- [x] Map veto analytics
+- [x] Agent composition analytics
+- [x] PostgreSQL persistence
+- [x] SQL-driven analytics
+- [x] Automated integration testing
+- [ ] REST API
+- [ ] Multi-team and regional support
+- [ ] Tournament and date filtering
+- [ ] Interactive web dashboard
+- [ ] Cloud deployment
+
+## Data Source
+
+Competitive esports data is provided by GRID through Riot
+Games Open Access.
+
+The current development dataset focuses on NRG's 2026 season.
+Statistics are subject to the availability and completeness
+of the underlying match data.
+
+Veto is an independent fan-developed project and is not
+affiliated with Riot Games.
+
+## Author
+
+Ethan Potter
+
+Computer Science and Engineering — UCLA
