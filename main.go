@@ -35,67 +35,61 @@ func main() {
 
 	fmt.Println("PostgreSQL connected successfully.")
 
-	response, err := fetchTeamSeries(grid_key, "97")
-
-	if err != nil {
-		log.Fatal(err)
+	if len(os.Args) != 2 {
+		log.Fatal("Usage: veto <ingest|stats>")
 	}
 
-	allSeries := response.Data.AllSeries
-	print := false
-
-	fmt.Printf("NRG: %d series found in 2026:\n", allSeries.Count)
-
-	mapStats := make(map[string]MapStats)
-	vetoStats := make(map[string]VetoStats)
-	compStats := make(map[string]map[Composition]MapStats)
-	seriesWithVetoData := 0
-
-	for _, match := range allSeries.MatchHistory {
-
-		seriesState, err := fetchSeriesState(grid_key, match.Node.ID)
-
-		testErr(err)
-
-		state := seriesState.Data.SeriesState
-		if len(state.Draft) > 0 {
-			seriesWithVetoData++
+	switch os.Args[1] {
+	case "ingest":
+		err := ingestTeamSeries(context.Background(), db, grid_key, "97")
+		if err != nil {
+			log.Fatal(err)
 		}
-		err = saveSeriesData(context.Background(), db, match.Node.ID, state)
-		testErr(err)
+		fmt.Println("Data ingestion completed successfully.")
 
-		if !isSeriesReliable(state) {
-			log.Printf("Potentially unreliable series: %s", match.Node.ID)
+	case "stats":
+		summaries, err := fetchMapSummaries(context.Background(), db, "97")
+		if err != nil {
+			log.Fatal(err)
 		}
 
-		//displaySeriesDetails(state, match.Node.ID, "97", "NRG")
+		displayMapSummaries(summaries, "NRG")
 
-		processSeriesGames(state.Games, "97", mapStats, compStats, print)
-
-		processDraftActions(state.Draft, "97", vetoStats)
-
-		if print {
-			fmt.Println()
-			fmt.Println()
+		vetoSummaries, err := fetchVetoSummaries(context.Background(), db, "97")
+		if err != nil {
+			log.Fatal(err)
 		}
-	}
+		displayVetoSummaries(vetoSummaries, "NRG")
 
-	fmt.Printf("Veto data available %d/%d series.\n", seriesWithVetoData, allSeries.Count)
+		compositionSummaries, err := fetchCompositionSummaries(context.Background(), db, "97")
+		if err != nil {
+			log.Fatal(err)
+		}
 
-	displayMapSummaries(buildMapSummaries(mapStats), "NRG")
+		displayCompSummaries(compositionSummaries, "NRG")
 
-	displayVetoSummaries(buildVetoSummaries(vetoStats), "NRG")
+		covered, total, err := fetchVetoCoverage(context.Background(), db, "97")
+		if err != nil {
+			log.Fatal(err)
+		}
 
-	compSummaries := buildCompositionSummaries(compStats)
-	displayCompSummaries(compSummaries, "NRG")
+		if total > 0 {
+			fmt.Printf("Veto data coverage: %d/%d series (%.2f%%)\n",
+				covered, total, float64(covered)/float64(total)*100)
+		}
 
-	covered, total := calculateCompCoverage(mapStats, compSummaries)
+		mapCount, mapTotal := calculateCompCoverage(summaries, compositionSummaries)
+		if err != nil {
+			log.Fatal(err)
+		}
 
-	if total > 0 {
-		coverage := float64(covered) / float64(total) * 100
+		if total > 0 {
+			fmt.Printf("Composition data coverage: %d/%d maps (%.2f%%)\n",
+				mapCount, mapTotal, float64(mapCount)/float64(mapTotal)*100)
+		}
 
-		fmt.Printf("Composition data coverage: %d/%d maps (%.2f%%)\n",
-			covered, total, coverage)
+	default:
+		log.Fatal("Unknown command")
 	}
 
 }
