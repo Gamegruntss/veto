@@ -2,11 +2,17 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+type DBReader interface {
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+	QueryRow(context.Context, string, ...any) pgx.Row
+}
 
 // connectDatabase establishes and verifies a PostgreSQL connection pool.
 func connectDatabase(ctx context.Context, password string) (*pgxpool.Pool, error) {
@@ -179,4 +185,162 @@ func saveSeriesData(ctx context.Context, db *pgxpool.Pool, seriesID string, stat
 	}
 
 	return tx.Commit(ctx)
+}
+
+func fetchMapSummaries(ctx context.Context, db DBReader, teamID string) ([]MapSummary, error) {
+	var summaries []MapSummary
+
+	rows, err := db.Query(ctx, `
+			SELECT
+				g.map_name,
+				COUNT(*) AS played,
+				COUNT(*) FILTER (WHERE gt.won) AS wins,
+				COUNT(*) FILTER (WHERE NOT gt.won) AS losses,
+				100.0 * COUNT(*) FILTER (WHERE gt.won) / COUNT(*) AS win_rate
+			FROM games g
+			JOIN game_teams gt ON g.id = gt.game_id
+			WHERE gt.team_id = $1
+			GROUP BY g.map_name
+			ORDER BY played DESC, g.map_name;
+			`, teamID)
+
+	if err != nil {
+		return nil, err
+	}
+
+	for rows.Next() {
+		var summary MapSummary
+		err := rows.Scan(&summary.Name, &summary.Played,
+			&summary.Wins, &summary.Losses, &summary.WinRate)
+		if err != nil {
+			return nil, err
+		}
+
+		summaries = append(summaries, summary)
+	}
+
+	return summaries, rows.Err()
+}
+
+func fetchVetoSummaries(ctx context.Context, db DBReader, teamID string) ([]VetoSummary, error) {
+	var summaries []VetoSummary
+
+	rows, err := db.Query(ctx, `
+		WITH ranked_actions AS (
+			SELECT
+				draftable_name,
+				LOWER(action_type) AS action_type,
+				ROW_NUMBER() OVER (
+					PARTITION BY series_id, LOWER(action_type)
+					ORDER BY sequence_number::INTEGER
+				) AS action_rank
+			FROM draft_actions
+			WHERE drafter_id = $1
+			AND draftable_type = 'map'
+		)
+		SELECT
+			draftable_name,
+			COUNT(*) FILTER (WHERE action_type = 'pick') AS picks,
+			COUNT(*) FILTER (WHERE action_type = 'ban') AS bans,
+			COUNT(*) FILTER (
+				WHERE action_type = 'ban' AND action_rank = 1
+			) AS first_bans
+		FROM ranked_actions
+		GROUP BY draftable_name
+		ORDER BY first_bans DESC, bans DESC, draftable_name;
+			`, teamID)
+
+	if err != nil {
+		return nil, err
+	}
+
+	for rows.Next() {
+		var summary VetoSummary
+		err := rows.Scan(&summary.Name, &summary.Picks,
+			&summary.Bans, &summary.FirstBans)
+		if err != nil {
+			return nil, err
+		}
+
+		summaries = append(summaries, summary)
+	}
+
+	return summaries, rows.Err()
+}
+
+func fetchCompositionSummaries(ctx context.Context, db DBReader, teamID string) ([]CompositionSummary, error) {
+	var summaries []CompositionSummary
+
+	rows, err := db.Query(ctx, `
+		WITH compositions AS (
+			SELECT
+				g.map_name,
+				g.id,
+				gt.won,
+				ARRAY_AGG(gp.agent_name ORDER BY gp.agent_name) AS agents
+			FROM games g
+			JOIN game_teams gt ON g.id = gt.game_id
+			JOIN game_players gp
+				ON gp.game_id = g.id AND gp.team_id = gt.team_id
+			WHERE gt.team_id = $1
+			GROUP BY g.id, g.map_name, gt.won
+			HAVING COUNT(*) = 5
+			AND COUNT(DISTINCT gp.agent_name) = 5
+			AND COUNT(*) FILTER (WHERE TRIM(gp.agent_name) = '') = 0
+		)
+		SELECT
+			map_name,
+			agents,
+			COUNT(*) AS played,
+			COUNT(*) FILTER (WHERE won) AS wins,
+			COUNT(*) FILTER (WHERE NOT won) AS losses,
+			100.0 * COUNT(*) FILTER (WHERE won) / COUNT(*) AS win_rate
+		FROM compositions
+		GROUP BY map_name, agents
+		ORDER BY map_name, played DESC, agents;
+			`, teamID)
+
+	if err != nil {
+		return nil, err
+	}
+
+	for rows.Next() {
+		var summary CompositionSummary
+		var agents []string
+		err := rows.Scan(&summary.MapName, &agents,
+			&summary.Played, &summary.Wins, &summary.Losses, &summary.WinRate)
+		if err != nil {
+			return nil, err
+		}
+
+		if len(agents) != 5 {
+			return nil, fmt.Errorf("expected 5 agents, got %d", len(agents))
+		}
+
+		copy(summary.Agents[:], agents)
+		summaries = append(summaries, summary)
+	}
+	return summaries, rows.Err()
+}
+
+func fetchVetoCoverage(ctx context.Context, db DBReader, teamID string) (int, int, error) {
+	var covered int
+	var total int
+
+	row := db.QueryRow(ctx, `
+		SELECT
+			COUNT(*) FILTER (WHERE EXISTS (
+				SELECT 1
+				FROM draft_actions da
+				WHERE da.series_id = st.series_id
+			)) AS covered,
+			COUNT(*) AS total
+		FROM series_teams st
+		WHERE st.team_id = $1;
+			`, teamID)
+
+	err := row.Scan(&covered, &total)
+
+	return covered, total, err
+
 }

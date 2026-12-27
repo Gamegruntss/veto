@@ -226,11 +226,11 @@ func buildCompositionSummaries(compStats map[string]map[Composition]MapStats) []
 	return summaries
 }
 
-func calculateCompCoverage(mapStats map[string]MapStats, summaries []CompositionSummary) (int, int) {
+func calculateCompCoverage(mapSummaries []MapSummary, summaries []CompositionSummary) (int, int) {
 	totalMapStat := 0
 	totalCompStat := 0
-	for _, mapStat := range mapStats {
-		totalMapStat += mapStat.Wins + mapStat.Losses
+	for _, mapSum := range mapSummaries {
+		totalMapStat += mapSum.Played
 	}
 
 	for _, summary := range summaries {

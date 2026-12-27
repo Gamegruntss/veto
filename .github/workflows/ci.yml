@@ -11,6 +11,25 @@ jobs:
   build-and-test:
     runs-on: ubuntu-latest
 
+    env:
+      POSTGRES_PASSWORD: veto_test_password
+      VETO_DB_TEST: "1"
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: veto
+          POSTGRES_PASSWORD: veto_test_password
+          POSTGRES_DB: veto
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U veto -d veto"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -20,6 +39,13 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
+
+      - name: Apply database migrations
+        run: |
+          for migration in migrations/*.sql; do
+            docker exec -i "${{ job.services.postgres.id }}" \
+              psql -U veto -d veto -v ON_ERROR_STOP=1 < "$migration"
+          done
 
       - name: Build
         run: go build ./...
