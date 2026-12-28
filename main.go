@@ -79,9 +79,6 @@ func main() {
 		}
 
 		mapCount, mapTotal := calculateCompCoverage(summaries, compositionSummaries)
-		if err != nil {
-			log.Fatal(err)
-		}
 
 		if total > 0 {
 			fmt.Printf("Composition data coverage: %d/%d maps (%.2f%%)\n",
