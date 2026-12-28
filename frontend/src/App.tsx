@@ -31,8 +31,14 @@ function App() {
         <main>
             <h1>Veto</h1>
             <select value={teamID} onChange={event => setTeamID(event.target.value)}>
-                <option value="97">NRG</option>
                 <option value="337">100 Thieves</option>
+                <option value="96">G2</option>
+                <option value="48457">KRÜ</option>
+                <option value="1611">Leviatán</option>
+                <option value="3412">LOUD</option>
+                <option value="81">MIBR</option>
+                <option value="97">NRG</option>
+                <option value="1079">Sentinels</option>
             </select>
             <MapTable summaries={mapSummaries}/>
             <VetoTable summaries={vetoSummaries}/>
