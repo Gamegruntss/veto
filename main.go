@@ -88,6 +88,10 @@ func main() {
 				mapCount, mapTotal, float64(mapCount)/float64(mapTotal)*100)
 		}
 
+	case "serve":
+		log.Println("Veto API listening on http://127.0.0.1:8080")
+		testErr(startServer(db))
+
 	default:
 		log.Fatal("Unknown command")
 	}
