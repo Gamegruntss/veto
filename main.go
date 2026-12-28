@@ -35,16 +35,17 @@ func main() {
 
 	fmt.Println("PostgreSQL connected successfully.")
 
-	if len(os.Args) != 2 {
+	if len(os.Args) < 2 {
 		log.Fatal("Usage: veto <ingest|stats>")
 	}
 
 	switch os.Args[1] {
 	case "ingest":
-		err := ingestTeamSeries(context.Background(), db, grid_key, "97")
-		if err != nil {
-			log.Fatal(err)
+		if len(os.Args) != 3 {
+			log.Fatal("Usage: veto ingest <teamID>")
 		}
+
+		testErr(ingestTeamSeries(context.Background(), db, grid_key, os.Args[2]))
 		fmt.Println("Data ingestion completed successfully.")
 
 	case "stats":
