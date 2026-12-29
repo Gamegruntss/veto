@@ -16,6 +16,14 @@ export interface CompositionSummary extends MapStats{
     WinRate: number
 }
 
+export interface CoverageSummary {
+    TotalSeries: number
+    UnreliableSeries: number
+    SeriesWithVetoData: number
+    TotalMaps: number
+    MapsWithCompositionData: number
+}
+
 interface VetoStats{
     Picks: number
     Bans: number

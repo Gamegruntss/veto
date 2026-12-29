@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react'
-import type { MapSummary, VetoSummary, CompositionSummary } from './types'
-import { fetchMapSummaries, fetchVetoSummaries, fetchCompositionSummaries } from './api'
+import type { MapSummary, VetoSummary, CompositionSummary, CoverageSummary } from './types'
+import { fetchMapSummaries, fetchVetoSummaries, fetchCompositionSummaries, fetchCoverageSummary } from './api'
 import { MapTable } from './components/MapTable'
 import { VetoTable } from './components/VetoTable'
 import { CompositionTable } from './components/CompositionTable'
 import { teams } from './teams'
 import type { Region } from './teams'
+import { CoveragePanel } from './components/CoveragePanel'
 import './App.css'
 
 
@@ -15,21 +16,23 @@ function App() {
     const [vetoSummaries, setVetoSummaries] = useState<VetoSummary[]>([])
     const [compositionSummaries, setCompositionSummaries] = useState<CompositionSummary[]>([])
     const [status, setStatus] = useState<"loading" | "success" | "error">("loading")
+    const [coverage, setCoverage] = useState<CoverageSummary | null>(null)
     useEffect(() => {
         let cancelled = false
 
         Promise.all([
             fetchMapSummaries(teamID),
             fetchVetoSummaries(teamID),
-            fetchCompositionSummaries(teamID)
+            fetchCompositionSummaries(teamID),
+            fetchCoverageSummary(teamID)
         ])
-            .then(([maps, vetoes, compositions]) => {
+            .then(([maps, vetoes, compositions, coverageData]) => {
                 if (cancelled) return
 
                 setMapSummaries(maps)
                 setVetoSummaries(vetoes)
                 setCompositionSummaries(compositions)
-
+                setCoverage(coverageData)
                 setStatus("success")
             })
             .catch(error => {
@@ -91,6 +94,9 @@ function App() {
 
             {status === "error" && <p>Failed to retrieve statistics.</p>}
 
+            {status === "success" && coverage && (
+                <CoveragePanel coverage={coverage} />
+            )}
             {status === "success" && (
                 <div className="analytics-grid">
                     <section className="analytics-card">

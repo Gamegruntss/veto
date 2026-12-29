@@ -106,3 +106,11 @@ type Character struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
 }
+
+type CoverageSummary struct {
+	TotalSeries             int
+	UnreliableSeries        int
+	SeriesWithVetoData      int
+	TotalMaps               int
+	MapsWithCompositionData int
+}

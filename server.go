@@ -53,5 +53,21 @@ func setupRouter(db DBReader) *http.ServeMux {
 	mux.HandleFunc("GET /api/teams/{teamID}/compositions",
 		teamStatsHandler(db, fetchCompositionSummaries))
 
+	mux.HandleFunc("GET /api/teams/{teamID}/coverage", func(w http.ResponseWriter, r *http.Request) {
+		coverage, err := fetchCoverageSummary(r.Context(), db, r.PathValue("teamID"))
+
+		if err != nil {
+			log.Printf("Failed to retrieve coverage: %v", err)
+			http.Error(w, "Failed to retrieve coverage", http.StatusInternalServerError)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+
+		if err := json.NewEncoder(w).Encode(coverage); err != nil {
+			log.Printf("Failed to encode response: %v", err)
+		}
+	})
+
 	return mux
 }
