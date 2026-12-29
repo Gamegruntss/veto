@@ -225,6 +225,70 @@ func TestFetchCompSummaries(t *testing.T) {
 	}
 }
 
+func TestFetchCoverageSummary(t *testing.T) {
+	if os.Getenv("VETO_DB_TEST") != "1" {
+		t.Skip("Database integration test disabled")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	godotenv.Load()
+
+	db, err := connectDatabase(ctx, os.Getenv("POSTGRES_PASSWORD"))
+	cancel()
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer db.Close()
+	tx, err := db.Begin(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer tx.Rollback(context.Background())
+
+	state := mockSeriesState()
+	state.Valid = false
+	state.Games[2].Teams[0].Players = nil
+
+	testCtx := context.Background()
+	seriesID := "test-analytics-series"
+
+	if err := saveSeries(testCtx, tx, seriesID, state); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := saveSeriesTeams(testCtx, tx, seriesID, state.Teams); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := saveGames(testCtx, tx, seriesID, state.Games); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := saveDraftActions(testCtx, tx, seriesID, state.Draft); err != nil {
+		t.Fatal(err)
+	}
+
+	actual, err := fetchCoverageSummary(context.Background(), tx, "test-analytics-a")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	expected := CoverageSummary{
+		TotalSeries:             1,
+		UnreliableSeries:        1,
+		SeriesWithVetoData:      1,
+		TotalMaps:               3,
+		MapsWithCompositionData: 2,
+	}
+
+	if actual != expected {
+		t.Errorf("Expected %v, got %v", expected, actual)
+	}
+}
+
 func mockSeriesState() SeriesState {
 	havenComp := mockPlayers("test-analytics-a",
 		"omen", "neon", "sova", "cypher", "phoenix")

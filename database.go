@@ -333,6 +333,8 @@ func fetchVetoCoverage(ctx context.Context, db DBReader, teamID string) (int, in
 				SELECT 1
 				FROM draft_actions da
 				WHERE da.series_id = st.series_id
+				AND da.drafter_id = st.team_id
+				AND da.draftable_type = 'map'
 			)) AS covered,
 			COUNT(*) AS total
 		FROM series_teams st
@@ -343,4 +345,105 @@ func fetchVetoCoverage(ctx context.Context, db DBReader, teamID string) (int, in
 
 	return covered, total, err
 
+}
+
+func fetchSeriesCoverage(ctx context.Context, db DBReader, teamID string) (int, int, error) {
+	var unreliable int
+	var total int
+	err := db.QueryRow(ctx, `
+		SELECT
+			COUNT(*) AS total_series,
+			COUNT(*) FILTER (
+				WHERE NOT s.valid
+				OR (
+					SELECT COALESCE(SUM(st2.score), 0)
+					FROM series_teams st2
+					WHERE st2.series_id = s.id
+				) <> (
+					SELECT COUNT(*)
+					FROM games g
+					WHERE g.series_id = s.id
+				)
+			) AS unreliable_series
+		FROM series s
+		JOIN series_teams st ON s.id = st.series_id
+		WHERE st.team_id = $1;
+			`, teamID).Scan(&total, &unreliable)
+
+	return unreliable, total, err
+}
+
+func fetchCoverageSummary(ctx context.Context, db DBReader, teamID string) (CoverageSummary, error) {
+	var composition CoverageSummary
+	err := db.QueryRow(ctx, `
+		WITH series_coverage AS (
+			SELECT
+				COUNT(*) AS total_series,
+
+				COUNT(*) FILTER (
+					WHERE NOT s.valid
+					OR (
+						SELECT COALESCE(SUM(st2.score), 0)
+						FROM series_teams st2
+						WHERE st2.series_id = s.id
+					) <> (
+						SELECT COUNT(*)
+						FROM games g
+						WHERE g.series_id = s.id
+					)
+				) AS unreliable_series,
+
+				COUNT(*) FILTER (
+					WHERE EXISTS (
+						SELECT 1
+						FROM draft_actions da
+						WHERE da.series_id = s.id
+						AND da.drafter_id = st.team_id
+						AND da.draftable_type = 'map'
+					)
+				) AS series_with_veto_data
+
+			FROM series s
+			JOIN series_teams st ON s.id = st.series_id
+			WHERE st.team_id = $1
+		),
+
+		compositions AS (
+			SELECT
+				gt.game_id,
+				COUNT(gp.player_id) AS player_count,
+				COUNT(DISTINCT gp.agent_name) AS distinct_agents,
+				COUNT(*) FILTER (
+					WHERE TRIM(gp.agent_name) = ''
+				) AS empty_agents
+			FROM game_teams gt
+			LEFT JOIN game_players gp
+				ON gp.game_id = gt.game_id
+				AND gp.team_id = gt.team_id
+			WHERE gt.team_id = $1
+			GROUP BY gt.game_id
+		),
+
+		map_coverage AS (
+			SELECT
+				COUNT(*) AS total_maps,
+				COUNT(*) FILTER (
+					WHERE player_count = 5
+					AND distinct_agents = 5
+					AND empty_agents = 0
+				) AS maps_with_composition_data
+			FROM compositions
+		)
+
+		SELECT
+			s.total_series,
+			s.unreliable_series,
+			s.series_with_veto_data,
+			m.total_maps,
+			m.maps_with_composition_data
+		FROM series_coverage s
+		CROSS JOIN map_coverage m;
+			`, teamID).Scan(&composition.TotalSeries, &composition.UnreliableSeries, &composition.SeriesWithVetoData,
+		&composition.TotalMaps, &composition.MapsWithCompositionData)
+	return composition, err
 }

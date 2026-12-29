@@ -1,30 +1,26 @@
-import type { MapSummary, VetoSummary, CompositionSummary } from "./types";
+import type { MapSummary, VetoSummary, CompositionSummary, CoverageSummary } from "./types";
 
-export async function fetchMapSummaries(teamID: string): Promise<MapSummary[]>{
-    const response = await fetch(`/api/teams/${teamID}/maps`)
-
-    if (!response.ok){
-        throw new Error("Failed to retrieve map statistics")
-    }
-
-    return await response.json()
+export function fetchMapSummaries(teamID: string) {
+    return fetchTeamData<MapSummary[]>(teamID, "maps")
 }
 
-export async function fetchVetoSummaries(teamID: string): Promise<VetoSummary[]>{
-    const response = await fetch(`/api/teams/${teamID}/veto`)
-
-    if (!response.ok){
-        throw new Error("Failed to retrieve veto statistics")
-    }
-
-    return await response.json()
+export function fetchVetoSummaries(teamID: string) {
+    return fetchTeamData<VetoSummary[]>(teamID, "veto")
 }
 
-export async function fetchCompositionSummaries(teamID: string): Promise<CompositionSummary[]>{
-    const response = await fetch(`/api/teams/${teamID}/compositions`)
+export function fetchCompositionSummaries(teamID: string) {
+    return fetchTeamData<CompositionSummary[]>(teamID, "compositions")
+}
 
-    if (!response.ok){
-        throw new Error("Failed to retrieve composition statistics")
+export function fetchCoverageSummary(teamID: string) {
+    return fetchTeamData<CoverageSummary>(teamID, "coverage")
+}
+
+async function fetchTeamData<T>(teamID: string, endpoint: string): Promise<T> {
+    const response = await fetch(`/api/teams/${teamID}/${endpoint}`)
+
+    if (!response.ok) {
+        throw new Error(`Failed to retrieve ${endpoint} statistics`)
     }
 
     return await response.json()
