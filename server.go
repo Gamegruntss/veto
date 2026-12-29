@@ -28,6 +28,9 @@ func teamStatsHandler[T any](db DBReader, fetch func(context.Context, DBReader, 
 
 		w.Header().Set("Content-Type", "application/json")
 
+		if summaries == nil {
+			summaries = []T{}
+		}
 		if err := json.NewEncoder(w).Encode(summaries); err != nil {
 			log.Printf("Failed to encode response: %v", err)
 		}

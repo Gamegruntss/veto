@@ -4,45 +4,111 @@ import { fetchMapSummaries, fetchVetoSummaries, fetchCompositionSummaries } from
 import { MapTable } from './components/MapTable'
 import { VetoTable } from './components/VetoTable'
 import { CompositionTable } from './components/CompositionTable'
+import { teams } from './teams'
+import type { Region } from './teams'
 import './App.css'
 
-function App() {
-  const [teamID, setTeamID] = useState<string>("97")
-  const[mapSummaries, setMapSummaries] = useState<MapSummary[]>([])
-    useEffect(() => {
-      fetchMapSummaries(teamID)
-          .then(data => setMapSummaries(data))
-          .catch(error => console.error(error))
-  }, [teamID])
 
-  const[vetoSummaries, setVetoSummaries] = useState<VetoSummary[]>([])
-      useEffect(() => {
-      fetchVetoSummaries(teamID)
-          .then(data => setVetoSummaries(data))
-          .catch(error => console.error(error))
-  }, [teamID])
-  const[compositionSummaries, setCompositionSummaries] = useState<CompositionSummary[]>([])
-      useEffect(() => {
-      fetchCompositionSummaries(teamID)
-          .then(data => setCompositionSummaries(data))
-          .catch(error => console.error(error))
-  }, [teamID])
+function App() {
+    const [teamID, setTeamID] = useState<string>("97")
+    const [mapSummaries, setMapSummaries] = useState<MapSummary[]>([])
+    const [vetoSummaries, setVetoSummaries] = useState<VetoSummary[]>([])
+    const [compositionSummaries, setCompositionSummaries] = useState<CompositionSummary[]>([])
+    const [status, setStatus] = useState<"loading" | "success" | "error">("loading")
+    useEffect(() => {
+        let cancelled = false
+
+        Promise.all([
+            fetchMapSummaries(teamID),
+            fetchVetoSummaries(teamID),
+            fetchCompositionSummaries(teamID)
+        ])
+            .then(([maps, vetoes, compositions]) => {
+                if (cancelled) return
+
+                setMapSummaries(maps)
+                setVetoSummaries(vetoes)
+                setCompositionSummaries(compositions)
+
+                setStatus("success")
+            })
+            .catch(error => {
+                if (cancelled) return
+
+                console.error(error)
+                setStatus("error")
+            })
+
+        return () => {
+            cancelled = true
+        }
+    }, [teamID])
+    
+    const [region, setRegion] = useState<Region>("Americas")
+    function changeRegion(nextRegion: Region) {
+        setRegion(nextRegion)
+
+        const firstTeam = teams.find(team => team.region === nextRegion)
+
+        if (firstTeam) {
+            setTeamID(firstTeam.id)
+        }
+    }
+    function changeTeam(nextTeamID: string) {
+        if (nextTeamID === teamID) return
+
+        setStatus("loading")
+        setTeamID(nextTeamID)
+    }
+
+    const selectedTeam = teams.find(team => team.id === teamID)
     return (
         <main>
             <h1>Veto</h1>
-            <select value={teamID} onChange={event => setTeamID(event.target.value)}>
-                <option value="337">100 Thieves</option>
-                <option value="96">G2</option>
-                <option value="48457">KRÜ</option>
-                <option value="1611">Leviatán</option>
-                <option value="3412">LOUD</option>
-                <option value="81">MIBR</option>
-                <option value="97">NRG</option>
-                <option value="1079">Sentinels</option>
+            <nav className="region-nav">
+                {(["Americas", "EMEA", "Pacific"] as Region[]).map(item => (
+                    <button
+                    key={item}
+                    className={region === item ? "active" : ""}
+                    aria-pressed={region === item}
+                    onClick={() => changeRegion(item)}
+                    >
+                        {item}
+                    </button>
+                ))}
+            </nav>
+            <h2>{selectedTeam?.name} — 2026 Season</h2>
+            <select value={teamID} onChange={event => changeTeam(event.target.value)}>
+                {teams
+                    .filter(team => team.region === region)
+                    .map(team => (
+                        <option key={team.id} value={team.id}>
+                            {team.name}
+                        </option>
+                    ))}
             </select>
-            <MapTable summaries={mapSummaries}/>
-            <VetoTable summaries={vetoSummaries}/>
-            <CompositionTable summaries={compositionSummaries}/>    
+            {status === "loading" && <p>Loading statistics...</p>}
+
+            {status === "error" && <p>Failed to retrieve statistics.</p>}
+
+            {status === "success" && (
+                <div className="analytics-grid">
+                    <section className="analytics-card">
+                        <h2>Map Performance</h2>
+                        <MapTable summaries={mapSummaries} />
+                    </section>
+
+                    <section className="analytics-card">
+                        <h2>Map Vetoes</h2>
+                        <VetoTable summaries={vetoSummaries} />
+                    </section>
+
+                    <section className="analytics-card composition-card">
+                        <h2>Agent Compositions</h2>
+                        <CompositionTable summaries={compositionSummaries} />
+                    </section>
+                </div>
+            )}
         </main>
     )
 }
