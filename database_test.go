@@ -158,9 +158,9 @@ func TestFetchVetoSummaries(t *testing.T) {
 	}
 
 	expected := []VetoSummary{
-		{"Split", VetoStats{0, 1, 1}},
-		{"Bind", VetoStats{0, 1, 0}},
 		{"Haven", VetoStats{1, 0, 0}},
+		{"Bind", VetoStats{0, 1, 0}},
+		{"Split", VetoStats{0, 1, 1}},
 	}
 	if !slices.Equal(summaries, expected) {
 		t.Errorf("Expected %v, got %v", expected, summaries)

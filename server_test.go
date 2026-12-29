@@ -77,8 +77,31 @@ func TestTeamStatsHandlerError(t *testing.T) {
 	}
 }
 
+func TestTeamStatsHandlerEmpty(t *testing.T) {
+	router := http.NewServeMux()
+
+	router.HandleFunc("GET /api/teams/{teamID}/maps",
+		teamStatsHandler(nil, mockFetchEmptyMapSummaries))
+
+	req := httptest.NewRequest(http.MethodGet, "/api/teams/97/maps", nil)
+	recorder := httptest.NewRecorder()
+
+	router.ServeHTTP(recorder, req)
+	if recorder.Code != http.StatusOK {
+		t.Errorf("Expected status 200, got %d", recorder.Code)
+	}
+
+	if strings.TrimSpace(recorder.Body.String()) != "[]" {
+		t.Errorf("Expected '[]' but got, %s", recorder.Body.String())
+	}
+}
+
 func mockFetchMapSummaries(ctx context.Context, db DBReader, teamID string) ([]MapSummary, error) {
 	return []MapSummary{
 		{Name: "Haven", Played: 2, Wins: 1, Losses: 1, WinRate: 50},
 	}, nil
+}
+
+func mockFetchEmptyMapSummaries(ctx context.Context, db DBReader, teamID string) ([]MapSummary, error) {
+	return nil, nil
 }

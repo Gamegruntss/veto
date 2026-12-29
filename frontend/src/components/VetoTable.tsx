@@ -5,6 +5,9 @@ interface VetoTableProps {
 }
 
 export function VetoTable({ summaries }: VetoTableProps) {
+    if (summaries.length === 0) {
+        return <p>No veto data available for this team.</p>
+    }
     return (
         <table>
             <thead>

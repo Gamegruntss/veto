@@ -1,10 +1,14 @@
 import type { MapSummary } from '../types'
+import { WinRate } from './WinRate'
 
 interface MapTableProps {
     summaries: MapSummary[]
 }
 
 export function MapTable({ summaries }: MapTableProps) {
+    if (summaries.length === 0) {
+        return <p>No map data available for this team.</p>
+    }
     return (
         <table>
                 <thead>
@@ -24,7 +28,7 @@ export function MapTable({ summaries }: MapTableProps) {
                             <td>{summary.Played}</td>
                             <td>{summary.Wins}</td>
                             <td>{summary.Losses}</td>
-                            <td>{summary.WinRate.toFixed(2)}%</td>
+                            <td><WinRate rate={summary.WinRate} /></td>
                         </tr>
                     ))}
                 </tbody>

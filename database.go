@@ -247,7 +247,7 @@ func fetchVetoSummaries(ctx context.Context, db DBReader, teamID string) ([]Veto
 			) AS first_bans
 		FROM ranked_actions
 		GROUP BY draftable_name
-		ORDER BY first_bans DESC, bans DESC, draftable_name;
+		ORDER BY picks DESC, first_bans ASC, bans ASC, draftable_name ASC;
 			`, teamID)
 
 	if err != nil {

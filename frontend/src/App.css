@@ -202,3 +202,72 @@ th {
 tbody tr:hover {
     background-color: #242830;
 }
+
+.region-nav {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.region-nav button {
+    padding: 12px 28px;
+    background: #242830;
+    color: #a0a8b5;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.region-nav button.active {
+    background: #e84b55;
+    color: white;
+}
+
+.analytics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    padding: 24px;
+}
+
+.analytics-card {
+    background: #1e2128;
+    border: 1px solid #30343d;
+    border-radius: 12px;
+    padding: 20px;
+    overflow-x: auto;
+}
+
+.analytics-card table {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+}
+
+.composition-card {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 950px) {
+    .analytics-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.win-rate-track {
+    height: 5px;
+    background: #343945;
+    border-radius: 4px;
+    margin-top: 6px;
+    overflow: hidden;
+}
+
+.win-rate-fill {
+    height: 100%;
+    border-radius: 4px;
+}
+
+th {
+    white-space: nowrap;
+}
