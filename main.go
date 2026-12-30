@@ -14,11 +14,6 @@ func main() {
 	fmt.Println("Welcome to Veto!")
 	fmt.Println("VCT Competitive Analytics Platform")
 	godotenv.Load()
-	grid_key := os.Getenv("GRID_API_KEY")
-
-	if grid_key == "" {
-		log.Fatal("GRID API key not found.")
-	}
 
 	fmt.Println("GRID API key loaded successfully.")
 
@@ -41,6 +36,11 @@ func main() {
 
 	switch os.Args[1] {
 	case "ingest":
+		grid_key := os.Getenv("GRID_API_KEY")
+
+		if grid_key == "" {
+			log.Fatal("GRID API key not found.")
+		}
 		if len(os.Args) != 3 {
 			log.Fatal("Usage: veto ingest <teamID>")
 		}
