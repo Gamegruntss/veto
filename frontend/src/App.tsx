@@ -115,6 +115,18 @@ function App() {
                     </section>
                 </div>
             )}
+            <footer className="site-footer">
+                <p>
+                    Data sourced from{" "}
+                    <a href="https://grid.gg/riot-open-access/"
+                    target="_blank"
+                    rel="noopener noreferrer">
+                        GRID Open Access
+                    </a>.
+                </p>
+                <p>Veto is an independent, non-commercial student project.</p>
+                <p>Not affiliated with or endorsed by Riot Games or GRID.</p>
+            </footer>
         </main>
     )
 }
