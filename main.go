@@ -15,8 +15,6 @@ func main() {
 	fmt.Println("VCT Competitive Analytics Platform")
 	godotenv.Load()
 
-	fmt.Println("GRID API key loaded successfully.")
-
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 
 	db, err := connectDatabase(ctx, os.Getenv("POSTGRES_PASSWORD"))
@@ -41,6 +39,7 @@ func main() {
 		if grid_key == "" {
 			log.Fatal("GRID API key not found.")
 		}
+		fmt.Println("GRID API key loaded successfully.")
 		if len(os.Args) != 3 {
 			log.Fatal("Usage: veto ingest <teamID>")
 		}
