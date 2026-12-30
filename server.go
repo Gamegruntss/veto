@@ -6,12 +6,19 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func startServer(db *pgxpool.Pool) error {
-	return http.ListenAndServe("127.0.0.1:8080", setupRouter(db))
+	port := os.Getenv("PORT")
+
+	if port == "" {
+		port = "8080"
+	}
+
+	return http.ListenAndServe(":"+port, setupRouter(db))
 }
 
 func teamStatsHandler[T any](db DBReader, fetch func(context.Context, DBReader, string) ([]T, error)) http.HandlerFunc {
@@ -69,5 +76,6 @@ func setupRouter(db DBReader) *http.ServeMux {
 		}
 	})
 
+	mux.Handle("GET /", http.FileServer(http.Dir("frontend/dist")))
 	return mux
 }
