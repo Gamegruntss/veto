@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -16,14 +17,21 @@ type DBReader interface {
 
 // connectDatabase establishes and verifies a PostgreSQL connection pool.
 func connectDatabase(ctx context.Context, password string) (*pgxpool.Pool, error) {
-	config, err := pgxpool.ParseConfig(
-		"host=127.0.0.1 port=5432 user=veto dbname=veto sslmode=disable",
-	)
+	databaseURL := os.Getenv("DATABASE_URL")
+	isLocal := databaseURL == ""
+
+	if isLocal {
+		databaseURL = "host=127.0.0.1 port=5432 user=veto dbname=veto sslmode=disable"
+	}
+
+	config, err := pgxpool.ParseConfig(databaseURL)
 	if err != nil {
 		return nil, err
 	}
 
-	config.ConnConfig.Password = password
+	if isLocal {
+		config.ConnConfig.Password = password
+	}
 
 	pool, err := pgxpool.NewWithConfig(ctx, config)
 	if err != nil {

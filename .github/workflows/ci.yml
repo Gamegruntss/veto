@@ -79,3 +79,13 @@ jobs:
 
       - name: Build
         run: npm run build  
+
+  container-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Build Docker image
+        run: docker build -t veto:ci .
